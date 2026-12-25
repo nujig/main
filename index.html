@@ -1,12 +1,354 @@
 <!DOCTYPE html>
-<html lang="yes">
+<html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My GitHub Page</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spine Web Viewer - Multi-Skin & Local Preview</title>
+  <!-- Spine 4.2 WebGL 런타임 CDN -->
+  <script src="https://unpkg.com"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #18181b;
+      color: #f4f4f5;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ================= 1. 메인 랜딩 페이지 스타일 ================= */
+    #landing-page {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top, #27272a 0%, #18181b 70%);
+      text-align: center;
+    }
+    .badge {
+      background: rgba(99, 102, 241, 0.15);
+      color: #818cf8;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .hero-title {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      background: linear-gradient(to right, #ffffff, #a1a1aa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-desc {
+      max-width: 560px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #a1a1aa;
+      margin-bottom: 32px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 48px;
+    }
+    .btn-primary-lg {
+      padding: 14px 28px;
+      font-size: 16px;
+      font-weight: 700;
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .btn-primary-lg:hover {
+      background: #4338ca;
+      transform: translateY(-1px);
+    }
+    .btn-outline-lg {
+      padding: 14px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      background: #27272a;
+      color: #e4e4e7;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-outline-lg:hover {
+      background: #3f3f46;
+    }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      max-width: 820px;
+      width: 100%;
+    }
+    .feature-card {
+      background: #1f1f23;
+      border: 1px solid #3f3f46;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: left;
+    }
+    .feature-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #f4f4f5;
+      margin-bottom: 8px;
+    }
+    .feature-card p {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #a1a1aa;
+    }
+
+    @media (max-width: 768px) {
+      .feature-grid { grid-template-columns: 1fr; }
+      .hero-title { font-size: 28px; }
+    }
+
+    /* ================= 2. 뷰어 앱 스타일 ================= */
+    #viewer-app {
+      display: none; /* 초기에는 숨김 */
+      width: 100%;
+      height: 100vh;
+    }
+    #viewport {
+      flex: 1;
+      position: relative;
+      background-image: 
+        linear-gradient(45deg, #222226 25%, transparent 25%), 
+        linear-gradient(-45deg, #222226 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #222226 75%), 
+        linear-gradient(-45deg, transparent 75%, #222226 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+
+    /* 상단 메인 복귀 버튼 */
+    #back-home-btn {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 5;
+      background: rgba(39, 39, 42, 0.9);
+      color: #e4e4e7;
+      border: 1px solid #3f3f46;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+    #back-home-btn:hover { background: #3f3f46; }
+
+    #drop-overlay {
+      position: absolute;
+      inset: 16px;
+      border: 2px dashed #6366f1;
+      border-radius: 12px;
+      background: rgba(24, 24, 27, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 10;
+    }
+    #drop-overlay.active { opacity: 1; }
+    #empty-guide {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: #a1a1aa;
+      pointer-events: none;
+    }
+
+    /* 우측 컨트롤 사이드바 */
+    #sidebar {
+      width: 320px;
+      background-color: #27272a;
+      border-left: 1px solid #3f3f46;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 16px;
+      overflow-y: auto;
+    }
+    h2 { font-size: 15px; font-weight: 600; color: #e4e4e7; margin-bottom: 8px; }
+    .panel {
+      background: #1f1f23;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #3f3f46;
+    }
+    .btn {
+      width: 100%;
+      padding: 10px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #4338ca; }
+    .btn-secondary {
+      background: #3f3f46;
+      margin-top: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .btn-secondary:hover { background: #52525b; }
+
+    select, input[type="range"], input[type="color"] {
+      width: 100%;
+      background: #27272a;
+      color: #f4f4f5;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: 4px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    #skin-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .skin-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .skin-item:hover { background: #27272a; }
+    .skin-item input { accent-color: #6366f1; width: 15px; height: 15px; }
+  </style>
 </head>
 <body>
-  <h1>Welcome to My Website</h1> 
-  <p>This is a simple website hosted on GitHub Pages.</p>
-</body>
-</html>
+
+  <!-- ================= 1. 메인 랜딩 페이지 ================= -->
+  <section id="landing-page">
+    <div class="badge">Spine 4.2 WebGL Runtime · Local & Serverless</div>
+    <h1 class="hero-title">Spine 2D Animation Viewer</h1>
+    <p class="hero-desc">
+      서버 업로드 없이 브라우저에서 로컬 Spine 파일(.json, .skel, .atlas, .png)을 즉시 미리보고,
+      여러 스킨을 동시에 조합하여 테스트할 수 있는 웹 뷰어입니다.
+    </p>
+
+    <div class="hero-actions">
+      <button class="btn-primary-lg" id="enter-viewer-btn">뷰어 실행하기 →</button>
+      <button class="btn-outline-lg" id="landing-upload-btn">로컬 파일 바로 열기</button>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3>100% 로컬 처리</h3>
+        <p>선택한 에셋은 외부 서버로 전송되지 않고 브라우저 메모리(WebGL)에서만 안전하게 렌더링됩니다.</p>
+      </div>
+      <div class="feature-card">
+        <h3>복수 스킨 조합 (Mix & Match)</h3>
+        <p>의상, 무기, 헤어 등 분리된 스킨을 체크박스로 동시에 활성화하여 파츠 조합을 실시간으로 확인합니다.</p>
+      </div>
+      <div class="feature-card">
+        <h3>본(Bone) 및 재생 제어</h3>
+        <p>애니메이션 배속 조절, 반복 설정, 본 구조 디버깅 및 자유로운 줌/패닝 뷰포트를 지원합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2. 뷰어 페이지 ================= -->
+  <main id="viewer-app">
+    <div id="viewport">
+      <button id="back-home-btn">← 메인으로</button>
+      <canvas id="canvas"></canvas>
+      <div id="empty-guide">
+        <p style="font-size: 16px; font-weight: 600; margin-bottom: 6px;">Spine 파일을 드래그해서 놓으세요</p>
+        <p style="font-size: 13px;">(.json 또는 .skel + .atlas + .png 모두 함께 선택)</p>
+      </div>
+      <div id="drop-overlay">
+        <p style="font-size: 18px; font-weight: bold;">여기에 파일을 놓아 로드하기</p>
+      </div>
+    </div>
+
+    <div id="sidebar">
+      <div class="panel">
+        <h2>1. 로컬 파일 불러오기</h2>
+        <input type="file" id="file-input" multiple accept=".json,.skel,.atlas,.png" style="display: none;" />
+        <button class="btn" onclick="document.getElementById('file-input').click()">파일 선택 (JSON/SKEL, ATLAS, PNG)</button>
+        <p id="file-status" style="font-size: 12px; color: #a1a1aa; margin-top: 8px;">로드된 파일 없음</p>
+      </div>
+
+      <div class="panel">
+        <h2>2. 애니메이션</h2>
+        <select id="anim-select" disabled></select>
+        <div class="row">
+          <label><input type="checkbox" id="loop-check" checked /> 반복 재생 (Loop)</label>
+          <button class="btn btn-secondary" id="play-pause-btn" style="width: auto; margin: 0;">일시정지</button>
+        </div>
+        <div class="row">
+          <span>재생 속도: <strong id="speed-val">1.0x</strong></span>
+        </div>
+        <input type="range" id="speed-range" min="0" max="2" step="0.1" value="1" />
+      </div>
+
+      <div class="panel">
+        <h2>3. 스킨 다중 선택 (Mix & Match)</h2>
+        <div style="display: flex; gap: 6px;">
+          <button class="btn btn-secondary" id="skin-all-btn">전체 선택</button>
+          <button class="btn btn-secondary" id="skin-clear-btn">전체 해제</button>
+        </div>
+        <div id="skin-list">
+          <span style="font-size: 12px; color: #71717a;">스켈레톤을 먼저 로드하세요.</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>4. 뷰포트 및 디버그</h2>
+        <div class="row">
+          <label><input type="checkbox" id="pma-check" checked /> Premultiplied Alpha (PMA)</label>
+        </div>
+        <div class="row">
+
